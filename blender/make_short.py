@@ -22,7 +22,13 @@ def cube(name, loc, scale, material, bevel=0.04):
 def main():
     a=args_after_dash(); story=Path(a.story_file).read_text(encoding='utf-8')
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
-    scene=bpy.context.scene; scene.render.engine='BLENDER_EEVEE_NEXT'; scene.eevee.taa_render_samples=16
+    scene=bpy.context.scene
+    # EEVEE requires a working EGL/GPU context, which is unavailable on many
+    # headless Railway containers. Cycles CPU rendering avoids EGL entirely.
+    scene.render.engine='CYCLES'
+    scene.cycles.device='CPU'
+    scene.cycles.samples=8
+    scene.cycles.use_denoising=True
     scene.render.resolution_x=a.width; scene.render.resolution_y=a.height; scene.render.resolution_percentage=100; scene.render.fps=a.fps; scene.frame_end=a.duration*a.fps
     scene.render.image_settings.file_format='FFMPEG'; scene.render.ffmpeg.format='MPEG4'; scene.render.ffmpeg.codec='H264'; scene.render.ffmpeg.constant_rate_factor='MEDIUM'; scene.render.filepath=a.output
     scene.world.color=(0.025,0.025,0.04)
