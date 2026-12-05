@@ -109,9 +109,9 @@ def make_subtitles(text, duration, path):
     entries = []
     for index, (chunk, weight) in enumerate(zip(chunks, weights), 1):
         end = duration if index == len(chunks) else cursor + duration * weight / total
-        entries.append(f"{index}\\n{timestamp(cursor)} --> {timestamp(end)}\\n{chunk}\\n")
+        entries.append(f"{index}\n{timestamp(cursor)} --> {timestamp(end)}\n{chunk}\n")
         cursor = end
-    path.write_text("\\n".join(entries), encoding="utf-8")
+    path.write_text("\n".join(entries), encoding="utf-8")
 
 
 def probe_duration(path):
