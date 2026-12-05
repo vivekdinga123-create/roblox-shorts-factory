@@ -70,3 +70,25 @@ def get_file(filename: str):
     path = (OUT / filename).resolve()
     if path.parent != OUT.resolve() or not path.is_file(): raise HTTPException(404, 'File not found')
     return FileResponse(path, media_type='video/mp4', filename=path.name)
+
+@app.get('/')
+def home():
+    return {
+        'app': 'Roblox Shorts Factory',
+        'status': 'online',
+        'health': '/health',
+        'create_demo_short': '/demo',
+        'api_docs': '/docs'
+    }
+
+@app.get('/demo', status_code=202)
+def create_demo():
+    req = RenderRequest(
+        title='The Noob Who Became a Legend',
+        story='A clueless blocky noob enters the arena. Everyone laughs at his tiny wooden sword. Then a giant boss appears. The noob trips, accidentally dodges the attack, and bonks the boss with his sword. The whole server goes silent. The noob says: I meant to do that.',
+        duration_seconds=8,
+        width=360,
+        height=640,
+        fps=12
+    )
+    return create_job(req)
