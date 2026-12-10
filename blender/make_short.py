@@ -28,13 +28,23 @@ def avatar(n,x,y,shirt,skin,pants,hair,expr='normal',scale=1):
  arms=[part('arm L',(-.57,0,1.96),(.27,.38,.82),skin),part('arm R',(.57,0,1.96),(.27,.38,.82),skin)]
  legs=[part('leg L',(-.22,0,1.12),(.32,.4,.78),pants),part('leg R',(.22,0,1.12),(.32,.4,.78),pants)]
  return root,arms,legs
-def animate(a,start,end):
+def animate(a,start,end,role=0):
  root,arms,legs=a
- for i in range(9):
-  f=start+int((end-start)*i/8);t=i/8
-  for j,o in enumerate(arms):o.rotation_euler[1]=(1 if j else -1)*.5*math.sin(t*math.tau*1.5);o.keyframe_insert(data_path='rotation_euler',frame=f)
-  for j,o in enumerate(legs):o.rotation_euler[1]=(.18 if j==0 else -.18)*math.sin(t*math.tau*2);o.keyframe_insert(data_path='rotation_euler',frame=f)
-  root.location.z=.06*abs(math.sin(t*math.tau*2));root.keyframe_insert(data_path='location',frame=f)
+ # Continuous walk cycle with a readable reaction/gesture beat.
+ for i in range(17):
+  f=start+int((end-start)*i/16);t=i/16;phase=t*math.tau*2
+  for j,o in enumerate(arms):
+   swing=(1 if j else -1)*.58*math.sin(phase)
+   if .48<t<.72: swing += (1 if j else -1)*(.85 if role==0 else -.35)
+   o.rotation_euler[1]=swing;o.keyframe_insert(data_path='rotation_euler',frame=f)
+  for j,o in enumerate(legs):
+   o.rotation_euler[1]=(.28 if j==0 else -.28)*math.sin(phase)
+   o.keyframe_insert(data_path='rotation_euler',frame=f)
+  root.location.z=.045*abs(math.sin(phase))
+  root.keyframe_insert(data_path='location',frame=f)
+ if root.animation_data and root.animation_data.action:
+  for fc in root.animation_data.action.fcurves:
+   for kp in fc.keyframe_points: kp.interpolation='BEZIER'
 def lighting(cx,warm=False):
  for loc,power,color in [((cx+4,-5,9),1400,(1,.72,.48) if warm else (.62,.75,1)),((cx-4,-1,6),900,(.32,.48,1)),((cx,4,8),1600,(1,.42,.18))]:
   bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.data.energy=power;o.data.shape='DISK';o.data.size=5;o.data.color=color;o.rotation_euler=(Vector((cx,0,2))-o.location).to_track_quat('-Z','Y').to_euler()
@@ -84,9 +94,14 @@ def main():
  for i,((actors,loc,target),lens) in enumerate(zip(sets,[48,52,44,58])):
   start=1+int(total*i/4);end=int(total*(i+1)/4);cam.location=loc;cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.lens=lens
   for f in (start,end):cam.keyframe_insert(data_path='location',frame=f);cam.keyframe_insert(data_path='rotation_euler',frame=f);cam.data.keyframe_insert(data_path='lens',frame=f)
-  animate(actors[0],start,end);animate(actors[1],start,end)
+  animate(actors[0],start,end,0);animate(actors[1],start,end,1)
  if cam.animation_data and cam.animation_data.action:
   for fc in cam.animation_data.action.fcurves:
-   for kp in fc.keyframe_points:kp.interpolation='CONSTANT'
+   for kp in fc.keyframe_points: kp.interpolation='BEZIER'
+ # Stronger contrast and cleaner high-quality encode.
+ s.cycles.samples=24
+ s.view_settings.view_transform='AgX'
+ s.view_settings.look='AgX - Medium High Contrast'
+ s.render.ffmpeg.constant_rate_factor='HIGH'
  s.frame_set(1);bpy.ops.render.render(animation=True)
 if __name__=='__main__':main()
