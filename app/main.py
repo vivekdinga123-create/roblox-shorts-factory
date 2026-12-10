@@ -99,17 +99,15 @@ def timestamp(seconds):
 
 
 def make_subtitles(text, duration, path):
-    words = text.split()
-    chunks = [" ".join(words[i:i + 6]) for i in range(0, len(words), 6)]
-    if not chunks:
-        chunks = [""]
-    weights = [max(1, len(chunk)) for chunk in chunks]
+    # Bold one-word captions follow the punchy subtitle treatment in the reference.
+    words = text.split() or [""]
+    weights = [max(2, len(re.sub(r"[^A-Za-z0-9']", "", word))) for word in words]
     total = sum(weights)
     cursor = 0.0
     entries = []
-    for index, (chunk, weight) in enumerate(zip(chunks, weights), 1):
-        end = duration if index == len(chunks) else cursor + duration * weight / total
-        entries.append(f"{index}\n{timestamp(cursor)} --> {timestamp(end)}\n{chunk}\n")
+    for index, (word, weight) in enumerate(zip(words, weights), 1):
+        end = duration if index == len(words) else cursor + duration * weight / total
+        entries.append(f"{index}\n{timestamp(cursor)} --> {timestamp(end)}\n{word}\n")
         cursor = end
     path.write_text("\n".join(entries), encoding="utf-8")
 
@@ -158,9 +156,9 @@ def render_job(job_id, req):
 
         subtitle_filter = (
             f"subtitles=filename='{captions}':"
-            "force_style='FontName=DejaVu Sans,FontSize=18,"
+            "force_style='FontName=DejaVu Sans,FontSize=30,"
             "PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,"
-            "BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=90'"
+            "BorderStyle=1,Outline=4,Shadow=1,Bold=1,Alignment=2,MarginV=160'"
         )
         mux_cmd = [
             "ffmpeg", "-y", "-i", str(silent), "-i", str(audio),
